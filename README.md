@@ -14,3 +14,6 @@ Cloudflare Pages, connected to this repo. Every push to `main` deploys.
 - Build command: (empty)
 - Build output directory: `public`
 - KV namespace binding: `SCORES` → `tower-catch-scores` (Settings → Bindings)
+
+## Controls
+Tilt (← → or A D), Thrust (↑ W or Space), Fire both side cannons (Q E F), Grab (S ↓), Pause (P). On touch screens use the button deck along the bottom.
