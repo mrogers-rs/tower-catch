@@ -162,6 +162,7 @@ const sfx={
   deny(){tone(200,.11,'square',.07);tone(160,.14,'square',.07,0,.12)},
   zap(){tone(600,.22,'sawtooth',.1,130);tone(90,.25,'square',.06,60)},
   win(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.5,'triangle',.14,0,i*.085))},
+  extra(){[659,784,988,1319].forEach((f,i)=>tone(f,.3,'square',.06,0,i*.1));tone(1976,.6,'triangle',.1,0,.42)},
   clear(){tone(880,.15,'sine',.14);tone(1320,.3,'sine',.14,0,.1);tone(1760,.35,'sine',.08,0,.2)},
   start(){[392,523,659].forEach((f,i)=>tone(f,.18,'square',.05,0,i*.12));tone(784,.4,'triangle',.1,0,.36)},
   ready(){tone(1568,.12,'sine',.12);tone(2093,.2,'sine',.1,0,.08)},
@@ -224,7 +225,7 @@ $('#bp').addEventListener('click',()=>{au();togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')togglePause()});
 
 /* ---------- state ---------- */
-let st='title',level=1,score=0,levelScore=0,lives=5,time=0,stT=0,wind=0,arm=0,armTarget=0,armT=0,grabCd=0,windDrift=0;
+let st='title',level=1,score=0,levelScore=0,lives=3,time=0,stT=0,wind=0,arm=0,armTarget=0,armT=0,grabCd=0,windDrift=0;
 let R,T,en=[],shots=[],bolts=[],parts=[],pops=[],toSpawn=0,spawnT=0,maxAlive=2,bonus=null,msg={t:'',c:'#fff',life:0};
 const stars=Array.from({length:140},()=>({x:Math.random(),y:Math.random()*.85,s:Math.random()*1.3+.3,p:Math.random()*6}));
 const streaks=Array.from({length:22},()=>({x:rnd(-100,W+100),y:rnd(40,GY-30),l:rnd(14,40)}));
@@ -557,7 +558,8 @@ function drawHUD(){
   g.textAlign='left';g.fillStyle='#8b95ad';g.font='600 11px "Chakra Petch",sans-serif';g.fillText('SCORE',20,27);
   g.fillStyle='#fff';g.font='700 20px "Chakra Petch",sans-serif';g.fillText(score.toLocaleString(),20,48);
   g.fillStyle='#8b95ad';g.font='600 11px "Chakra Petch",sans-serif';g.fillText('LEVEL '+level,20,66);
-  for(let i=0;i<5;i++){g.fillStyle=i<lives?'#e9eef7':'#2a3150';g.fillRect(70+i*13,57,5,12);g.fillRect(69+i*13,55,7,2)}
+  for(let i=0;i<Math.min(lives,5);i++){g.fillStyle='#e9eef7';g.fillRect(70+i*13,57,5,12);g.fillRect(69+i*13,55,7,2)}
+  if(lives>5){g.fillStyle='#e9eef7';g.font='700 11px "Chakra Petch",sans-serif';g.fillText('+'+(lives-5),70+5*13,68)}
   const pw=136,px=sw-pw-10;rr(px,10,pw,122,12);g.fillStyle='rgba(8,12,26,.62)';g.fill();
   const p=R?pts():null,c=R?checks():{h:0,v:0,t:0},ok='#2fe0b0',warn='#ffb259';
   const alt=R?Math.max(0,(GY-Math.max(p.bot.y,p.top.y))*.5):0;
@@ -590,7 +592,7 @@ function draw(){
 /* ---------- overlays ---------- */
 function showOv(h){carNav=null;ov.innerHTML=`<div class="card">${h}</div>`;ov.hidden=false;const b=ov.querySelector('.go');if(b)b.focus({preventScroll:true})}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;au();const a=b.dataset.a;
-  if(a==='start'){level=1;score=0;lives=5;startLevel();sfx.start()}
+  if(a==='start'){level=1;score=0;lives=3;startLevel();sfx.start()}
   else if(a==='retry'){score=levelScore;startLevel();sfx.start()}
   else if(a==='next'){level++;startLevel();sfx.start()}
   else if(a==='resume')togglePause();
@@ -606,13 +608,13 @@ const I={
 };
 let carNav=null;
 function title(){
-  st='title';level=1;score=0;lives=5;
+  st='title';level=1;score=0;lives=3;
   startLevel();st='title';msg.life=0;
   const panels=[
     [I.fly,'Fly the booster',"Tilt and fire the engine to steer. Gravity never lets up and fuel runs out, so use short bursts. Let go of tilt and the booster slowly straightens.",'<kbd>←</kbd> <kbd>→</kbd> tilt &nbsp;<kbd>↑</kbd> thrust, or <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd>'],
     [I.fire,'Clear the sky',"Fire shoots both side cannons at once. Shoot down every drone to unlock the tower's arms. Purple gunships shoot back and take two hits.",'<kbd>Q</kbd> <kbd>E</kbd> or <kbd>F</kbd> to fire'],
     [I.grab,'Get caught',"Bring the top third of the booster into the box at arm height. It glows green when you're slow and upright enough, and the arms grab you.",'<kbd>S</kbd> <kbd>↓</kbd> closes the arms early'],
-    [I.lock,'Every level is harder',"The tower moves, drones and wind increase, and fuel shrinks. You get a smaller Mk II rocket at level 4 and a three-core Heavy at level 7.",'Pause any time with <kbd>P</kbd>'],
+    [I.lock,'Every level is harder',"The tower moves, drones and wind increase, and fuel shrinks. You start with 3 boosters and earn another every 5 levels. Rockets upgrade at levels 4 and 7.",'Pause any time with <kbd>P</kbd>'],
   ];
   const arrow=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
   showOv(`<h1>Tower Catch</h1><p>Shoot the drones, then let the tower catch your booster.</p>
@@ -633,6 +635,7 @@ function title(){
 }
 function showWin(){
   st='won';const b=bonus,tot=b.catch+b.fuel+b.prec+b.hull;score+=tot;
+  const extra=level%5===0;if(extra){lives++;setTimeout(()=>sfx.extra(),650)}
   if(score>best){best=score;save('towercatch-best',String(best))}
   showOv(`<h2>Caught! Level ${level}</h2><p>The arms closed clean and the booster is back on the tower.</p>
   <div class="row"><span>Catch</span><span>${b.catch.toLocaleString()}</span></div>
@@ -640,6 +643,7 @@ function showWin(){
   <div class="row"><span>Centered on the arms</span><span>${b.prec.toLocaleString()}</span></div>
   <div class="row"><span>Hull intact</span><span>${b.hull.toLocaleString()}</span></div>
   <div class="row tot"><span>Score</span><span>${score.toLocaleString()}</span></div>
+  ${extra?`<p class="c-ok">Bonus booster! You now have ${lives}.</p>`:`<p class="dim">${lives} booster${lives>1?'s':''} left. Next bonus booster after level ${Math.ceil((level+1)/5)*5}.</p>`}
   <button class="go" data-a="next">Next level</button>
   <p class="dim">Next up: more drones, stronger crosswinds and a new tower position.</p>`);
 }
