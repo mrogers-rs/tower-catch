@@ -214,16 +214,30 @@ addEventListener('keydown',e=>{
   if(grabKeys.includes(e.code)){e.preventDefault();if(!e.repeat)grab()}
 });
 addEventListener('keyup',e=>{keys[e.code]=0});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;releaseAll()});
+/* Hold buttons. Phones sometimes drop a finger's "lifted" event (edge swipes, notifications,
+   many fingers at once), which used to leave Thrust/Fire stuck on. So releases are heard
+   window-wide, and anything that means "no finger is down" clears every button. */
+const btns=[];
+function releaseAll(){for(const o of btns){o.ps.clear();o.b.classList.remove('on')}hold.l=hold.r=hold.t=hold.f=0}
+function dropPointer(id){for(const o of btns)if(o.ps.delete(id)){if(o.k)hold[o.k]=o.ps.size;if(!o.ps.size)o.b.classList.remove('on')}}
 for(const b of document.querySelectorAll('.b')){
-  const ps=new Set(),k=b.dataset.k;
-  const up=e=>{if(!ps.delete(e.pointerId))return;if(k)hold[k]=ps.size;if(!ps.size)b.classList.remove('on')};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();au();try{b.setPointerCapture(e.pointerId)}catch(_){}ps.add(e.pointerId);b.classList.add('on');if(k)hold[k]=ps.size;else grab()});
-  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  const o={b,ps:new Set(),k:b.dataset.k};btns.push(o);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();au();
+    if(e.pointerType==='mouse'&&!e.isPrimary)return;
+    try{b.setPointerCapture(e.pointerId)}catch(_){}
+    dropPointer(e.pointerId);o.ps.add(e.pointerId);b.classList.add('on');if(o.k)hold[o.k]=o.ps.size;else grab()});
+  b.addEventListener('lostpointercapture',e=>dropPointer(e.pointerId));
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>dropPointer(e.pointerId),true);
+// Touch backstop: when no finger is left on the screen, nothing can be held.
+for(const ev of ['touchend','touchcancel'])addEventListener(ev,e=>{if(!e.touches.length)releaseAll()},true);
+// Mouse backstop: a held mouse button reports e.buttons; 0 means nothing is pressed.
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)dropPointer(e.pointerId)},true);
+addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget&&!e.buttons)dropPointer(e.pointerId)},true);
 $('#bp').addEventListener('click',()=>{au();togglePause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')togglePause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;releaseAll();if(st==='play')togglePause()}});
 
 /* ---------- state ---------- */
 let st='title',level=1,score=0,levelScore=0,lives=3,time=0,stT=0,wind=0,arm=0,armTarget=0,armT=0,grabCd=0,windDrift=0;
@@ -317,7 +331,7 @@ function explode(x,y,k){
   for(let i=0;i<10*k;i++){const a=rnd(0,6.283),s=rnd(60,200);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:rnd(1,2),max:2,k:'d',s:rnd(2,4),c:'#c9ced8',r:rnd(0,6),vr:rnd(-12,12)})}
 }
 function togglePause(){
-  if(st==='play'){st='paused';showOv(`<h2>Paused</h2><p>Your booster is holding position.</p><button class="go" data-a="resume">Resume</button><button class="go alt" data-a="menu">Quit to title</button>`)}
+  if(st==='play'){st='paused';releaseAll();for(const k in keys)keys[k]=0;showOv(`<h2>Paused</h2><p>Your booster is holding position.</p><button class="go" data-a="resume">Resume</button><button class="go alt" data-a="menu">Quit to title</button>`)}
   else if(st==='paused'){ov.hidden=true;st='play';last=performance.now()}
 }
 
@@ -590,7 +604,7 @@ function draw(){
 }
 
 /* ---------- overlays ---------- */
-function showOv(h){carNav=null;ov.innerHTML=`<div class="card">${h}</div>`;ov.hidden=false;const b=ov.querySelector('.go');if(b)b.focus({preventScroll:true})}
+function showOv(h){carNav=null;releaseAll();ov.innerHTML=`<div class="card">${h}</div>`;ov.hidden=false;const b=ov.querySelector('.go');if(b)b.focus({preventScroll:true})}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;au();const a=b.dataset.a;
   if(a==='start'){level=1;score=0;lives=3;startLevel();sfx.start()}
   else if(a==='retry'){score=levelScore;startLevel();sfx.start()}
