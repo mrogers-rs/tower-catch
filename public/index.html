@@ -108,7 +108,7 @@ label{font-size:14px;color:var(--dim)}
     <div id="pad">
       <div class="stick" id="stick" role="application" aria-label="Flight stick: drag up for thrust, drag left or right to tilt">
         <svg class="guide" viewBox="0 0 200 66" preserveAspectRatio="none" aria-hidden="true"><path d="M14 33h172" stroke="#2b3556" stroke-width="2" stroke-dasharray="3 5"/><path d="M100 6v54" stroke="#2b3556" stroke-width="2" stroke-dasharray="3 5"/></svg>
-        <span class="tl">‹ Tilt</span><span class="tr">Tilt ›</span><span class="tt">▲ Thrust</span>
+        <span class="tl">Tilt ›</span><span class="tr">‹ Tilt</span><span class="tt">▲ Thrust</span>
         <div class="knob" id="knob"></div>
       </div>
       <span></span>
@@ -229,7 +229,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
   // One drag pad: wherever the thumb lands is centre; drag up = thrust, left/right = tilt (both proportional).
   const sk=$('#stick'),kn=$('#knob');let pid=null,x0=0,y0=0;
   const set=(dx,dy)=>{
-    const ax=Math.abs(dx)<8?0:Math.sign(dx)*Math.min(1,(Math.abs(dx)-8)/38),th=dy<-8?Math.min(1,(-dy-8)/34):0;
+    const ax=Math.abs(dx)<14?0:-Math.sign(dx)*Math.pow(Math.min(1,(Math.abs(dx)-14)/76),1.6),th=dy<-8?Math.min(1,(-dy-8)/34):0;
     hold.ax=ax;hold.th=th;
     const mx=sk.clientWidth/2-22;kn.style.transform=`translate(${clamp(dx,-mx,mx)}px,${clamp(dy,-14,14)}px)`;sk.style.setProperty('--glow',th.toFixed(2));
   };
@@ -636,7 +636,7 @@ function title(){
   st='title';level=1;score=0;lives=3;
   startLevel();st='title';msg.life=0;
   const panels=[
-    [I.fly,'Fly the booster',"Drag on the flight pad: up to thrust, left or right to tilt. Drag further for more. Let go to cut the engine.",'Keys: <kbd>←</kbd> <kbd>→</kbd> tilt &nbsp;<kbd>↑</kbd> thrust'],
+    [I.fly,'Fly the booster',"Drag on the flight pad: up to thrust, sideways to tilt the opposite way. Drag further for more. Let go to cut the engine.",'Keys: <kbd>←</kbd> <kbd>→</kbd> tilt &nbsp;<kbd>↑</kbd> thrust'],
     [I.fire,'Clear the sky',"Fire shoots both side cannons at once. Shoot down every drone to unlock the tower's arms. Purple gunships shoot back and take two hits.",'<kbd>Q</kbd> <kbd>E</kbd> or <kbd>F</kbd> to fire'],
     [I.grab,'Get caught',"Bring the top third of the booster into the box at arm height. When it glows green you're slow and upright enough: press Grab to close the arms.",'<kbd>S</kbd> <kbd>↓</kbd> or the Grab button'],
     [I.lock,'Every level is harder',"The tower moves, drones and wind increase, and fuel shrinks. You start with 3 boosters and earn another every 5 levels. Rockets upgrade at levels 4 and 7.",'Pause any time with <kbd>P</kbd>'],
