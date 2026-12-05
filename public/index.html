@@ -32,6 +32,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1
 .b.thr{background:linear-gradient(#ffa63f,#d9621a);color:#2a1000;border-color:#ffbf73}
 .b.fire{background:linear-gradient(#3d1620,#240f18);border-color:#6e2534;color:#ff8f74}
 .b.grab{background:linear-gradient(#103d37,#0a2622);border-color:#1f7a68;color:var(--grab)}
+.b.grab.safe{background:linear-gradient(#2fe0b0,#14a07e);color:#04201a;border-color:#9fffe4;box-shadow:0 0 0 3px #9fffe4,0 0 30px rgba(47,224,176,.8);animation:none}
 .b.grab.ready{box-shadow:0 0 0 2px var(--grab),0 0 22px rgba(47,224,176,.45);animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 2px var(--grab),0 0 6px rgba(47,224,176,.2)}}
 @media (hover:none){.b i{display:none}}
@@ -355,6 +356,7 @@ function update(dt){
   for(const p of pops){p.life-=dt;p.y-=24*dt}pops=pops.filter(p=>p.life>0);
   if(thrG&&ac)thrG.gain.setTargetAtTime(R&&R.thr&&!muted&&st==='play'?.3:0,ac.currentTime,.04);
   grabBtn.classList.toggle('ready',st==='play'&&hostilesLeft()===0);
+  grabBtn.classList.toggle('safe',st==='play'&&zoneState()==='go');
 }
 function flight(dt){
   const tilt=(P('r')?1:0)-(P('l')?1:0);
@@ -384,14 +386,12 @@ function flight(dt){
   if(armSpan&&prev<=T.armY+.5&&p.pin.y>T.armY){
     if(Math.abs(R.vy*.5)<14&&Math.abs(R.a)<.45){
       R.y-=p.pin.y-T.armY;R.ppy=T.armY;R.vy=0;R.vx*=.85;
-      if(hostilesLeft()===0&&checks().h&&checks().t){grabCd=0;grab();return}
-      if(!R.perch){R.perch=1;say(hostilesLeft()?'Resting on the arms: clear the hostiles':'Resting on the arms: slow down and straighten up','#ffd29a',2)}
+      if(!R.perch){R.perch=1;say(hostilesLeft()?'Resting on the arms: clear the hostiles':'Resting on the arms: straighten up and press Grab','#ffd29a',2)}
     }else{crash('Came down on the catch arms too fast');return}
   }else R.perch=0;
   const zs=zoneState();if(zs==='go'&&!R.goT)sfx.ready();
   R.goT=zs==='go'?(R.goT||0)+dt:0;
   if(R.fuel>0&&R.fuel<20&&(R.lfT=(R.lfT||0)-dt)<=0){R.lfT=1;sfx.low()}
-  if(R.goT>.35){grabCd=0;grab();return}
   for(const e of en)if(segD(e.x,e.y,p.top,p.bot)<e.r+CW){e.hp=0;explode(e.x,e.y,.55);crash('Collided with a drone');return}
 }
 function foes(dt){
@@ -471,7 +471,7 @@ function drawZone(){
   if(z==='locked'){col=`rgba(255,90,90,.28)`}
   else if(z==='idle'){col=`rgba(47,224,176,${.35+.25*pulse})`}
   else if(z==='fast'||z==='tilt'){col='rgba(255,178,89,.95)';fill='rgba(255,178,89,.13)';dash=[];lab=z==='fast'?'TOO FAST':'TOO TILTED'}
-  else{col='rgba(120,255,214,1)';fill=`rgba(47,224,176,${.22+.18*pulse})`;dash=[];lab='CATCH'}
+  else{col='rgba(120,255,214,1)';fill=`rgba(47,224,176,${.22+.18*pulse})`;dash=[];lab='PRESS GRAB'}
   if(fill){g.fillStyle=fill;g.fillRect(za,y,w,44)}
   if(z==='go'){g.save();g.shadowColor='#2fe0b0';g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=2;g.strokeRect(za,y,w,44);g.restore()}
   else{g.strokeStyle=col;g.setLineDash(dash);g.lineWidth=1.3;g.strokeRect(za,y,w,44);g.setLineDash([])}
@@ -613,7 +613,7 @@ function title(){
   const panels=[
     [I.fly,'Fly the booster',"Tilt and fire the engine to steer. Gravity never lets up and fuel runs out, so use short bursts. Let go of tilt and the booster slowly straightens.",'<kbd>←</kbd> <kbd>→</kbd> tilt &nbsp;<kbd>↑</kbd> thrust, or <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd>'],
     [I.fire,'Clear the sky',"Fire shoots both side cannons at once. Shoot down every drone to unlock the tower's arms. Purple gunships shoot back and take two hits.",'<kbd>Q</kbd> <kbd>E</kbd> or <kbd>F</kbd> to fire'],
-    [I.grab,'Get caught',"Bring the top third of the booster into the box at arm height. It glows green when you're slow and upright enough, and the arms grab you.",'<kbd>S</kbd> <kbd>↓</kbd> closes the arms early'],
+    [I.grab,'Get caught',"Bring the top third of the booster into the box at arm height. When it glows green you're slow and upright enough: press Grab to close the arms.",'<kbd>S</kbd> <kbd>↓</kbd> or the Grab button'],
     [I.lock,'Every level is harder',"The tower moves, drones and wind increase, and fuel shrinks. You start with 3 boosters and earn another every 5 levels. Rockets upgrade at levels 4 and 7.",'Pause any time with <kbd>P</kbd>'],
   ];
   const arrow=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
@@ -692,7 +692,7 @@ function drawDemo(){
   let rx,ry,a=0,thr=false,ar=0,cap,col='#c3cbe0';
   if(t<3){const k=t/3;rx=150+k*20;ry=150+k*95;cap='1  Shoot the drones. The arms unlock when the sky is clear.'}
   else if(t<6.4){const k=ease((t-3)/3.4);rx=170+(zc-170)*k;ry=245+(restY-245)*k;thr=(t*10%3)<2;a=Math.sin(k*Math.PI)*.2*(k<.5?1:-1);cap='2  Steer over the green box and slow down.'}
-  else if(t<7.6){rx=zc;ry=restY;thr=t<6.9;ar=ease((t-6.7)/.5);cap='3  Hover at arm height, upright: the arms close.'}
+  else if(t<7.6){rx=zc;ry=restY;thr=t<6.9;ar=ease((t-6.7)/.5);cap='3  Box glows green: press Grab to close the arms.'}
   else{rx=zc;ry=restY;ar=1;cap='Caught!';col='#2fe0b0'}
   const sv=[g,R,T,en,toSpawn,arm];
   try{
