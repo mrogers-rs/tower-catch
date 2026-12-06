@@ -263,12 +263,24 @@ function startLevel(){
   say(L===4||L===7?`Level ${L}: new rocket, ${RKN}`:`Level ${L}: shoot ${toSpawn+en.length} hostiles, then catch`,'#ffd29a',3.4);
 }
 function spawn(i){
-  const L=level,side=i!==undefined?(i%2?1:-1):(Math.random()<.5?-1:1);
+  const L=level,start=i!==undefined;
+  // Start of round: the first hostile enters from the far side, away from the booster.
+  const far=R&&R.x<W/2?1:-1;
+  let side=start?(i%2?-far:far):(Math.random()<.5?-1:1);
   const types=['d','d'];if(L>=2)if(L>=3)types.push('g');if(L>=5)types.push('g','s');
-  const t=types[Math.random()*types.length|0];
-  const y=rnd(110,T.armY-30);
+  let t=types[Math.random()*types.length|0];if(start&&t==='s')t='d';// no homing hostiles in the opening wave
+  // Keep a vertical gap from the booster, larger for the near side and at round start.
+  const lo=110,hi=T.armY-30,near=R&&(side<0?R.x<W*.4:R.x>W*.6);
+  const gap=start?230:near?140:100,ry=R?R.y:70;
+  let y=rnd(lo,hi);
+  if(R&&Math.abs(y-ry)<gap){const below=ry+gap,above=ry-gap;
+    if(below<=hi)y=rnd(below,Math.max(below,hi));
+    else if(above>=lo)y=rnd(lo,above);
+    else{y=hi;if(near)side=-side}}
   const sp=(t==='g'?16:24)+rnd(0,14)+L*1.5;
-  en.push({t,x:side<0?-18:W+18,y,by:y,vx:-side*sp,vy:0,ph:rnd(0,6),hp:t==='g'?2:1,ft:rnd(1.4,3),r:t==='g'?13:t==='s'?9:10,fl:0});
+  // A near-side opener waits further off-screen so it arrives a few seconds later.
+  const off=start&&near?150:0;
+  en.push({t,x:side<0?-18-off:W+18+off,y,by:y,vx:-side*sp,vy:0,ph:rnd(0,6),hp:t==='g'?2:1,ft:start?rnd(3.5,5):rnd(1.4,3),r:t==='g'?13:t==='s'?9:10,fl:0});
   toSpawn--;
 }
 function hostilesLeft(){return en.length+toSpawn}
@@ -662,7 +674,7 @@ function showWin(){
   <p class="dim">Next up: more drones, stronger crosswinds and a new tower position.</p>`);
 }
 function showCrash(){
-  if(lives>0){st='lost';showOv(`<h2>Booster lost</h2><p>${msg.t||'The booster was destroyed.'}</p><p class="dim">${lives} booster${lives>1?'s':''} left. Level ${level} restarts with the score you started it with.</p><button class="go" data-a="retry">Try again</button><button class="go alt" data-a="menu">Quit to title</button>`)}
+  if(lives>0){st='lost';showOv(`<h2>Booster lost</h2><p>${msg.t||'The booster was destroyed.'}</p><p class="dim">${lives} booster${lives>1?'s':''} left. Level ${level} restarts with the score you started it with.</p><button class="go" data-a="retry">Try again</button><button class="go alt" data-a="start">Start over</button>`)}
   else{st='over';const nb=score>best;if(nb){best=score;save('towercatch-best',String(best))}
     showOv(`<h2>Game over</h2><p>${esc(msg.t||'')}</p><div class="row"><span>Reached level</span><span>${level}</span></div><div class="row tot"><span>Score</span><span>${score.toLocaleString()}</span></div>
     ${score>0?`<form id="sf"><label for="ini">Add your initials to the global high scores</label><div class="ini"><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(load('towercatch-initials')||'')}" aria-label="Your initials"><button class="go" type="submit">Submit</button></div></form>`:''}
