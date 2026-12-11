@@ -58,6 +58,9 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1
 kbd{font:600 12px 'Chakra Petch',sans-serif;border:1px solid #3a4568;border-bottom-width:2px;border-radius:5px;padding:0 5px;color:#dfe6ff;background:#141b35;white-space:nowrap}
 .go{width:100%;height:54px;border:0;border-radius:13px;background:linear-gradient(#ffa63f,#df611a);color:#2a1000;font:700 19px 'Chakra Petch',sans-serif;cursor:pointer;margin-top:8px}
 .go.alt{background:transparent;color:#c3cbe0;border:1px solid #2b3556;height:46px;font-size:16px}
+.home{display:block;text-align:center;margin-top:10px;font:700 13px 'Chakra Petch',sans-serif;color:#8b95ad;text-decoration:none;letter-spacing:.03em}
+.home:hover,.home:focus-visible{color:#ffb259;text-decoration:underline}
+@media (max-height:700px){.card{padding-top:16px;padding-bottom:12px}.go{height:50px}.go.alt{height:42px}.home{margin-top:6px}}
 .go:focus-visible,#tb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .row span:last-child{font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
@@ -710,7 +713,8 @@ function title(){
   </div>
   <div class="nav"><button id="pv" aria-label="Previous tip">${arrow(-1)}</button><div class="dots" id="dots">${'<i></i>'.repeat(panels.length+1)}</div><button id="nx" aria-label="Next tip">${arrow(1)}</button></div>
   <button class="go" data-a="start">Launch</button>
-  <button class="go alt" data-a="board">High scores${best?` · your best ${best.toLocaleString()}`:''}</button>`);
+  <button class="go alt" data-a="board">High scores${best?` · your best ${best.toLocaleString()}`:''}</button>
+  <a class="home" href="https://mikerosoftgames.pages.dev/">‹ Back to MikeroSoft Games</a>`);
   const car=$('#car'),dots=[...document.querySelectorAll('#dots i')],pv=$('#pv'),nx=$('#nx');
   const idx=()=>Math.round(car.scrollLeft/Math.max(1,car.clientWidth));
   const paint=()=>{const i=idx();dots.forEach((d,j)=>d.classList.toggle('on',j===i));pv.disabled=i===0;nx.disabled=i===dots.length-1};
