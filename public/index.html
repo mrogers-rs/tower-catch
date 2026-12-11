@@ -64,8 +64,8 @@ kbd{font:600 12px 'Chakra Petch',sans-serif;border:1px solid #3a4568;border-bott
 .ms-home:hover { transform: scale(1.06); }
 .ms-home:active { transform: scale(.92); }
 .ms-home:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-/* On small screens the title card fills the overlay: leave room for the return icon below its buttons */
-@media (max-width:520px){.card:has(.ms-home){padding-bottom:76px}}
+/* Leave room beside the control pad for the return icon */
+@media (max-width:880px){#pad{padding-left:58px}}
 @media (max-height:700px){.card{padding-top:16px;padding-bottom:12px}.go{height:50px}.go.alt{height:42px}}
 .go:focus-visible,#tb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -719,8 +719,7 @@ function title(){
   </div>
   <div class="nav"><button id="pv" aria-label="Previous tip">${arrow(-1)}</button><div class="dots" id="dots">${'<i></i>'.repeat(panels.length+1)}</div><button id="nx" aria-label="Next tip">${arrow(1)}</button></div>
   <button class="go" data-a="start">Launch</button>
-  <button class="go alt" data-a="board">High scores${best?` · your best ${best.toLocaleString()}`:''}</button>
-  <a class="ms-home" href="https://mikerosoftgames.pages.dev/#tower-catch" aria-label="Return to MikeroSoft Games" title="Return to MikeroSoft Games"><img src="mikerosoft-home.svg" alt=""></a>`);
+  <button class="go alt" data-a="board">High scores${best?` · your best ${best.toLocaleString()}`:''}</button>`);
   const car=$('#car'),dots=[...document.querySelectorAll('#dots i')],pv=$('#pv'),nx=$('#nx');
   const idx=()=>Math.round(car.scrollLeft/Math.max(1,car.clientWidth));
   const paint=()=>{const i=idx();dots.forEach((d,j)=>d.classList.toggle('on',j===i));pv.disabled=i===0;nx.disabled=i===dots.length-1};
@@ -819,5 +818,6 @@ function frame(now){
 title();requestAnimationFrame(frame);
 }
 </script>
+<a class="ms-home" href="https://mikerosoftgames.pages.dev/#tower-catch" aria-label="Return to MikeroSoft Games" title="Return to MikeroSoft Games"><img src="mikerosoft-home.svg" alt=""></a>
 </body>
 </html>
